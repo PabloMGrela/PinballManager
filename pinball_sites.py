@@ -508,10 +508,16 @@ def _wait_seconds(page: str) -> int:
 
 def _filename(url: str, headers) -> str:
     cd = str(headers.get("Content-Disposition") or "")
-    m = re.search(r"filename\*\s*=\s*(?:UTF-8|utf-8)''([^;\r\n]+)", cd)
-    if not m:
+    # RFC 5987: filename*=<charset>''<pct-encoded> (VPForums sends iso-8859-1)
+    m = re.search(r"filename\*\s*=\s*([A-Za-z0-9_\-]+)'[^']*'([^;\r\n]+)", cd)
+    if m:
+        try:
+            name = urllib.parse.unquote(m.group(2).strip().strip('"'), encoding=m.group(1))
+        except LookupError:
+            name = urllib.parse.unquote(m.group(2).strip().strip('"'))
+    else:
         m = re.search(r'filename\s*=\s*"?([^";\r\n]+)"?', cd, flags=re.IGNORECASE)
-    name = urllib.parse.unquote(m.group(1).strip()) if m else ""
+        name = urllib.parse.unquote(m.group(1).strip()) if m else ""
     if not name:
         name = Path(urllib.parse.unquote(urllib.parse.urlparse(url).path)).name
     # IPS stores files as "name.ext.<hash>" — strip the storage hash.
