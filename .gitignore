@@ -1,0 +1,12 @@
+# Datos personales — NUNCA subir
+credentials.json
+config.json
+cache/
+backups/
+
+# Python
+__pycache__/
+*.pyc
+
+# Paquetes generados
+*.zip
